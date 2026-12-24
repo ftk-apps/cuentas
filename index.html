@@ -108,6 +108,54 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .ayol i{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-weight:800}
 .ayregla{border-radius:14px;background:#1F1D1B;color:#fff;padding:12px 14px;font-weight:700;font-size:14.5px}
 .ayregla span{display:block;color:#FFB070;font-size:12px;font-weight:800;margin-bottom:2px}
+
+/* ===== Onda nueva (24/12): encabezado con degradé, tablero y versión escritorio ===== */
+.hdr{background:linear-gradient(120deg,#1F5F7A 0%,#2A7D9C 55%,#3BA3A0 100%);box-shadow:0 6px 20px rgba(31,95,122,.25)}
+.logo{display:flex;align-items:center;gap:8px}.logo::before{content:"";width:28px;height:28px;border-radius:9px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231F5F7A' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4 19V9M10 19V5M16 19v-7M22 19H2'/%3E%3C/svg%3E") center/18px no-repeat}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{background:#fff;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:4px;position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c,var(--pri))}
+.kpi .v{font-family:var(--display);font-size:26px;line-height:1.05;color:var(--c,var(--pri));font-variant-numeric:tabular-nums}
+.kpi .t{font-size:12.5px;font-weight:800;color:var(--muted)}
+.kpi .d{font-size:12px;font-weight:600;color:var(--muted)}
+.aging{display:flex;height:16px;border-radius:99px;overflow:hidden;background:var(--line)}
+.aging span{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.cards{display:grid;grid-template-columns:1fr;gap:10px}
+.card{border:0;text-align:left;background:#fff;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:9px;font:inherit;color:inherit;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.07)}
+.card .top{display:flex;align-items:center;gap:10px}
+.av{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-family:var(--display);font-size:16px;color:#fff;flex:none}
+.card .n{font-size:15.5px;font-weight:800;line-height:1.15}
+.card .s{font-size:12px;font-weight:600;color:var(--muted)}
+.card .m{margin-left:auto;font-family:var(--display);font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.barlim{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.barlim span{display:block;height:100%;border-radius:99px}
+.limtxt{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;color:var(--muted)}
+.rank .fila{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,1fr) 86px;gap:10px;align-items:center;font-size:13px;font-weight:700;padding:3px 0}
+.rank .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .bx{position:relative;height:14px;background:var(--bg);border-radius:99px}
+.rank .bx span{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.rank .bx em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.55}
+.rank .vv{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.dash2{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:1000px){
+  body{padding-bottom:24px}
+  .wrap{max-width:1240px;padding-left:220px}
+  .hdr{border-radius:0 0 22px 22px;padding:18px 26px}
+  main{padding:0 22px}
+  .nav{top:0;bottom:0;left:max(0px,calc((100vw - 1240px)/2));right:auto;width:200px;max-width:none;margin:0;flex-direction:column;justify-content:flex-start;padding:22px 12px;border-radius:0 22px 22px 0;box-shadow:4px 0 18px rgba(0,0,0,.05)}
+  .nav::before{content:"FRIOTEKA";font-family:var(--display);font-size:20px;color:var(--pri);padding:4px 12px 16px}
+  .nav button{flex:none;text-align:left;padding:0 16px;font-size:14.5px}
+  .toast{bottom:24px}
+  .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .dash2{grid-template-columns:1.4fr 1fr}
+  .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .panel{padding:18px}
+}
+@media (min-width:700px) and (max-width:999px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.card:hover{transform:none}}
 #print{display:none}
 @media print{body{padding:0;background:#fff}.wrap,.nav,.toast{display:none!important}#print{display:block;font-family:Nunito,Arial,sans-serif;color:#000;padding:10mm}#print .panel{border:0;padding:0}}
 </style>
@@ -223,13 +271,44 @@ function render() {
   window.scrollTo(0, 0);
 }
 const V = {};
+const PAL = ["#1F5F7A", "#2C7A57", "#94600C", "#7A4FA3", "#B0303A", "#2A7D9C", "#5E6B2E", "#A14F7E"];
+const ini2 = n => n.replace(/\(.*?\)/g, "").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+const corto = v => Math.abs(v) >= 1e6 ? "$ " + (v / 1e6).toFixed(1).replace(".", ",") + " M" : $$(v);
 V.saldos = () => {
-  const lista = S.clientes.filter(c => c.activo !== false).map(c => ({ c, k: cuenta(c.id) })).sort((a, b) => b.k.saldo - a.k.saldo);
-  const total = lista.reduce((s, x) => s + Math.max(x.k.saldo, 0), 0);
-  if (!lista.length) return `<div class="panel"><h2>Sin clientes todavía</h2><p class="note">El administrador da de alta los clientes en Admin, con su nombre fijo y su saldo inicial.</p></div>`;
-  return `<div class="panel"><div class="row"><div><div class="lbl">Total a cobrar</div><div class="big">${$$(total)}</div></div><div class="note" style="text-align:right">${lista.filter(x => x.k.saldo > 0).length} clientes<br>con saldo</div></div></div>
-  ${lista.map(({ c, k }) => { const lim = c.limite && k.saldo > c.limite;
-    return `<button class="cli" data-cli="${c.id}"><span><span class="n">${esc(c.nombre)}</span> ${lim ? '<span class="chip b">pasó el límite</span>' : ""}<br><span class="s">${k.imp.length ? k.imp.length + (k.imp.length === 1 ? " factura impaga" : " facturas impagas") + " · más vieja " + dm(k.vieja) + " (" + dias(k.vieja) + " días)" : (k.saldo < 0 ? "A favor del cliente" : "Al día")}</span></span><span class="m ${k.saldo > 1e6 ? "alto" : k.saldo <= 0 ? "cero" : ""}">${$$(k.saldo)}</span></button>`; }).join("")}`;
+  const lista = S.clientes.filter(c => c.activo !== false && !/prueba/i.test(c.razon || "")).map(c => ({ c, k: cuenta(c.id) })).sort((a, b) => b.k.saldo - a.k.saldo);
+  const prueba = S.clientes.filter(c => c.activo !== false && /prueba/i.test(c.razon || "")).map(c => ({ c, k: cuenta(c.id) }));
+  if (!lista.length && !prueba.length) return `<div class="panel"><h2>Sin clientes todavía</h2><p class="note">El administrador da de alta los clientes en Admin, con su nombre fijo y su saldo inicial.</p></div>`;
+  const conSaldo = lista.filter(x => x.k.saldo > 0), total = conSaldo.reduce((s, x) => s + x.k.saldo, 0);
+  const pasados = lista.filter(x => x.c.limite && x.k.saldo > x.c.limite);
+  const tramos = [0, 0, 0];
+  for (const { k } of lista) for (const f of k.imp) { const d = dias(f.fecha); tramos[d <= 15 ? 0 : d <= 30 ? 1 : 2] += f.pend; }
+  const tt = tramos[0] + tramos[1] + tramos[2] || 1, p = pendientes(), nPend = p.imput.length + p.sobres.length + p.transf.length;
+  const col = x => x.c.limite && x.k.saldo > x.c.limite ? "var(--bad)" : x.k.imp.length && dias(x.k.vieja) > 30 ? "var(--warn)" : x.k.saldo > 0 ? "var(--pri)" : "var(--ok)";
+  const top = conSaldo.slice(0, 8), mx = Math.max(...top.map(x => Math.max(x.k.saldo, x.c.limite || 0)), 1);
+  const card = (x, i) => { const { c, k } = x, pct = c.limite ? Math.min(k.saldo / c.limite * 100, 100) : 0;
+    return `<button class="card" data-cli="${c.id}"><div class="top"><span class="av" style="background:${PAL[i % PAL.length]}">${esc(ini2(c.nombre) || "?")}</span><span style="min-width:0"><span class="n">${esc(c.nombre)}</span><br><span class="s">${k.imp.length ? k.imp.length + (k.imp.length === 1 ? " factura" : " facturas") + " · desde " + dm(k.vieja) : (k.saldo < 0 ? "A favor del cliente" : "Al día ✓")}</span></span><span class="m" style="color:${col(x)}">${corto(k.saldo)}</span></div>
+    ${c.limite ? `<div class="barlim"><span style="width:${pct}%;background:${col(x)}"></span></div><div class="limtxt"><span>${c.limite && k.saldo > c.limite ? "⚠️ pasó el límite" : "Usa " + Math.round(k.saldo / c.limite * 100) + "% del límite"}</span><span>límite ${corto(c.limite)}</span></div>` : `<div class="limtxt"><span>Sin límite cargado</span><span></span></div>`}</button>`; };
+  return `<div class="kpis">
+    <div class="kpi"><span class="t">💰 Total a cobrar</span><span class="v">${corto(total)}</span><span class="d">${conSaldo.length} clientes con saldo</span></div>
+    <div class="kpi" style="--c:var(--bad)"><span class="t">🚦 Pasaron el límite</span><span class="v">${pasados.length}</span><span class="d">${pasados.length ? esc(pasados.map(x => x.c.nombre.replace(/\s*\(.*\)/, "")).join(", ")) : "Ninguno"}</span></div>
+    <div class="kpi" style="--c:var(--warn)"><span class="t">⏳ Deuda de más de 30 días</span><span class="v">${corto(tramos[2])}</span><span class="d">${Math.round(tramos[2] / tt * 100)}% de lo que se debe</span></div>
+    <div class="kpi" style="--c:var(--ok)"><span class="t">📋 Pendientes de revisar</span><span class="v">${nPend}</span><span class="d">sobres, transferencias e imputaciones</span></div>
+  </div>
+  <div class="dash2">
+    <div class="panel rank"><h2>Quién debe más</h2><div class="note">La raya negra es el límite de cada cliente.</div>
+      ${top.map(x => `<div class="fila"><span class="nm">${esc(x.c.nombre)}</span><span class="bx" aria-hidden="true"><span style="width:max(6px,${x.k.saldo / mx * 100}%);background:${col(x)}"></span>${x.c.limite ? `<em style="left:${x.c.limite / mx * 100}%"></em>` : ""}</span><span class="vv">${corto(x.k.saldo)}</span></div>`).join("") || '<div class="empty">Nadie debe nada 🎉</div>'}
+    </div>
+    <div class="panel"><h2>¿Hace cuánto nos deben?</h2>
+      <div class="aging" role="img" aria-label="Deuda por antigüedad: ${corto(tramos[0])} hasta 15 días, ${corto(tramos[1])} de 16 a 30 días y ${corto(tramos[2])} de más de 30 días"><span style="width:${tramos[0] / tt * 100}%;background:var(--ok)"></span><span style="width:${tramos[1] / tt * 100}%;background:#E0A12E"></span><span style="width:${tramos[2] / tt * 100}%;background:var(--bad)"></span></div>
+      <div class="row"><span class="leg"><span><i style="background:var(--ok)"></i>Hasta 15 días</span></span><b>${corto(tramos[0])}</b></div>
+      <div class="row"><span class="leg"><span><i style="background:#E0A12E"></i>16 a 30 días</span></span><b>${corto(tramos[1])}</b></div>
+      <div class="row"><span class="leg"><span><i style="background:var(--bad)"></i>Más de 30 días</span></span><b>${corto(tramos[2])}</b></div>
+      <div class="note">Los saldos iniciales cuentan desde que se cargaron, hasta que se detallen sus facturas viejas.</div>
+    </div>
+  </div>
+  <h3>Clientes</h3>
+  <div class="cards">${lista.map(card).join("")}</div>
+  ${prueba.length ? `<h3>Prueba (no cuenta en los totales)</h3><div class="cards">${prueba.map((x, i) => card(x, i + 3)).join("")}</div>` : ""}`;
 };
 V.cliente = () => {
   const c = S.clientes.find(x => x.id === S.cli); if (!c) { S.screen = "saldos"; return V.saldos(); }
