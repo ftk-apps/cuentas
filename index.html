@@ -306,7 +306,7 @@ V.saldos = () => {
       <div class="note">Los saldos iniciales cuentan desde que se cargaron, hasta que se detallen sus facturas viejas.</div>
     </div>
   </div>
-  <h3>Clientes</h3>
+  <div class="row"><h3>Clientes</h3><button class="mini" data-nuevocli="1">+ Cliente nuevo</button></div>
   <div class="cards">${lista.map(card).join("")}</div>
   ${prueba.length ? `<h3>Prueba (no cuenta en los totales)</h3><div class="cards">${prueba.map((x, i) => card(x, i + 3)).join("")}</div>` : ""}`;
 };
@@ -463,13 +463,14 @@ V.admin = () => `<h2>Admin</h2>
   ${Object.entries(S.roles).map(([u, r]) => `<div class="item"><span class="n">${esc(u)}</span><select data-rol="${esc(u)}" aria-label="Perfil de ${esc(u)}" style="width:auto">${["equipo", "fer", "banchi"].map(x => `<option value="${x}" ${r === x ? "selected" : ""}>${ROLN[x]}</option>`).join("")}</select></div>`).join("")}
   <div class="grid2"><input id="u-nuevo" aria-label="Usuario nuevo" autocomplete="off" spellcheck="false" placeholder="usuario (ej. gonzalo)" autocapitalize="none"><button class="mini" data-do="agregarUsuario">Agregar</button></div></div>`;
 V.editcli = () => { const c = S.clientes.find(x => x.id === S.cli) || {}, f = S.f, nuevo = !c.id, k = nuevo ? null : cuenta(c.id);
-  return `<button class="back" data-go="admin">‹ Admin</button><h2>${nuevo ? "Cliente nuevo" : esc(c.nombre)}</h2>
+  const adm = rol() === "banchi";
+  return `<button class="back" data-go="${adm ? "admin" : "saldos"}">‹ ${adm ? "Admin" : "Saldos"}</button><h2>${nuevo ? "Cliente nuevo" : esc(c.nombre)}</h2>
   <div class="panel"><div class="field"><label for="e-n">Nombre fijo (como lo conocemos)</label><input id="e-n" data-f="nombre" value="${esc(f.nombre ?? c.nombre ?? "")}" placeholder="Ej: Pulpería"></div>
   <div class="field"><label for="e-r">Nombre en el sistema (razón social)</label><input id="e-r" data-f="razon" value="${esc(f.razon ?? c.razon ?? "")}" placeholder="Ej: AGUSTIN ALBERTO FERNANDEZ"></div>
   <div class="field"><label for="e-t">WhatsApp del responsable</label><input id="e-t" data-f="tel" inputmode="tel" value="${esc(f.tel ?? c.tel ?? "")}" placeholder="Ej: 5493541000000"></div>
-  <div class="field"><label for="e-l">Límite de crédito (opcional)</label><input id="e-l" data-f="limite" inputmode="numeric" value="${esc(f.limite ?? c.limite ?? "")}"></div></div>
+  ${adm ? `<div class="field"><label for="e-l">Límite de crédito (opcional)</label><input id="e-l" data-f="limite" inputmode="numeric" value="${esc(f.limite ?? c.limite ?? "")}"></div>` : '<div class="note">El límite y el saldo inicial los carga el administrador.</div>'}</div>
   <button class="pri" data-do="guardarCliente">Guardar</button>
-  ${!nuevo ? `<button class="sec" data-go="inicial">Cargar saldo inicial</button>${k.ms.some(m => m.tipo === "inicial" && !m.anulado) ? '<div class="note">Ya tiene saldo inicial cargado.</div>' : ""}
+  ${!nuevo && adm ? `<button class="sec" data-go="inicial">Cargar saldo inicial</button>${k.ms.some(m => m.tipo === "inicial" && !m.anulado) ? '<div class="note">Ya tiene saldo inicial cargado.</div>' : ""}
   <button class="sec bad" data-do="bajaCliente">${c.activo === false ? "Volver a activar" : "Dar de baja (no se borra)"}</button>` : ""}`; };
 V.inicial = () => formSimple("Saldo inicial", "Lo que debía el cliente a la fecha de arranque, ya cruzado con el sistema.", "guardarInicial", true);
 V.nc = () => formSimple("Nota de crédito", "Descuenta deuda. Se aplica a las facturas más viejas.", "guardarNC", false, true);
@@ -507,9 +508,9 @@ const DO = {
   async guardarCliente() { const f = S.f, c = S.clientes.find(x => x.id === S.cli) || {}, nombre_ = (f.nombre ?? c.nombre ?? "").trim();
     if (!nombre_) return toast("Poné el nombre fijo.");
     if (S.clientes.some(x => x.id !== c.id && x.nombre.toLowerCase() === nombre_.toLowerCase())) return toast("Ya hay un cliente con ese nombre.");
-    const d = { nombre: nombre_, razon: (f.razon ?? c.razon ?? "").trim(), tel: String(f.tel ?? c.tel ?? "").replace(/\D/g, ""), limite: num(f.limite ?? c.limite) || null, editado: ME, ts: serverTimestamp() };
+    const d = { nombre: nombre_, razon: (f.razon ?? c.razon ?? "").trim(), tel: String(f.tel ?? c.tel ?? "").replace(/\D/g, ""), limite: rol() === "banchi" ? (num(f.limite ?? c.limite) || null) : null, editado: ME, ts: serverTimestamp() };
     if (c.id) await updateDoc(doc(fs, "cc_clientes", c.id), d); else { const r = await addDoc(collection(fs, "cc_clientes"), { ...d, activo: true, creadoPor: ME }); S.cli = r.id; }
-    toast("Cliente guardado."); go("admin"); },
+    toast("Cliente guardado."); go(rol() === "banchi" ? "admin" : "saldos"); },
   async bajaCliente() { const c = S.clientes.find(x => x.id === S.cli); await updateDoc(doc(fs, "cc_clientes", c.id), { activo: c.activo === false }); go("admin"); },
   async guardarInicial() { const f = S.f, monto = num(f.monto); if (!monto) return toast("Poné el monto.");
     await addDoc(collection(fs, "cc_movs"), { ...base(), tipo: "inicial", cliente: S.cli, monto, fecha: f.fecha || hoy(), motivo: (f.motivo || "").trim() || "Saldo inicial cruzado con el sistema" });
