@@ -98,6 +98,16 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .sk{background:#fff;border-radius:16px;height:62px;position:relative;overflow:hidden}
 .sk::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(0,0,0,.05),transparent);animation:bar 1.2s linear infinite}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.aygrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ayst{border:0;background:#fff;border-radius:16px;padding:12px 8px;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;font:800 13.5px var(--body);color:var(--ink);text-align:center}
+.ayst svg{width:32px;height:32px;stroke:var(--pri);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ayst[aria-pressed="true"]{background:var(--pri);color:#fff}.ayst[aria-pressed="true"] svg{stroke:#fff}
+.ayst.dim{opacity:.35}
+.ayol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ayol li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:14.5px;font-weight:600}
+.ayol i{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-weight:800}
+.ayregla{border-radius:14px;background:#1F1D1B;color:#fff;padding:12px 14px;font-weight:700;font-size:14.5px}
+.ayregla span{display:block;color:#FFB070;font-size:12px;font-weight:800;margin-bottom:2px}
 #print{display:none}
 @media print{body{padding:0;background:#fff}.wrap,.nav,.toast{display:none!important}#print{display:block;font-family:Nunito,Arial,sans-serif;color:#000;padding:10mm}#print .panel{border:0;padding:0}}
 </style>
@@ -335,8 +345,15 @@ const AYUDA = [
  { k: "limite", t: "Cliente que pasó su límite", q: "Todos", d: ["El límite es lo que el cliente compra en 15 días. La app lo marca en rojo: “pasó el límite”.", "La próxima entrega va a contraboleta: paga lo anterior cuando recibe lo nuevo.", "Ante la duda, consultá al administrador antes de entregar."], x: "No se le corta la venta: se le pide que pague lo anterior." },
  { k: "admin", t: "Clientes, saldos y perfiles", q: "Administrador", d: ["Admin → “+ Cliente”: nombre fijo, nombre del sistema, WhatsApp y límite.", "En el cliente: “Cargar saldo inicial”, una sola vez, cruzado con el sistema.", "Para detallar el saldo inicial: “+ Cargar venta” con la fecha vieja y marcá “Es una factura vieja que ya está dentro del saldo inicial”. No suma deuda: se descuenta del saldo inicial.", "En Pendientes: dar el OK a las imputaciones que el cliente no indicó.", "En Admin elegís el perfil de cada usuario."], x: "Cada cliente se llama siempre igual, en la app y en el sistema." }
 ];
-V.ayuda = () => `<h2>Ayuda</h2><div class="note">Tocá lo que tenés que hacer y seguí los pasos.</div>
-  <div class="help">${AYUDA.map(a => `<details id="ay-${a.k}" ${S.ayuda === a.k ? "open" : ""}><summary><span>${a.t}<br><span class="who2">${a.q}</span></span></summary><ol>${a.d.map(x => `<li>${x}</li>`).join("")}</ol><div class="regla">${a.x}</div></details>`).join("")}</div>`;
+const ICO = { venta: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', estado: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>', cobro: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>', plata: '<path d="M4 7h16v12H4z"/><path d="M4 7l8 6 8-6"/>', error: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16v.5"/>', limite: '<path d="M4 20h16M6 16l4-6 4 3 4-7"/>', admin: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>' };
+const ROLAY = { venta: ["equipo"], estado: ["equipo"], cobro: ["equipo"], plata: ["equipo", "fer"], error: ["fer", "banchi"], limite: ["equipo", "fer", "banchi"], admin: ["banchi"] };
+V.ayuda = () => { const sel = AYUDA.find(a => a.k === S.ayuda) || AYUDA[0], rf = S.ayRol || null;
+  return `<h2>Ayuda</h2><div class="note">Tocá lo que tenés que hacer.</div>
+  <div class="pills">${[["equipo", "Equipo"], ["fer", "Tesorería"], ["banchi", "Administrador"]].map(([k, t]) => `<button data-ayrol="${k}" aria-pressed="${rf === k}">${t}</button>`).join("")}</div>
+  <div class="aygrid">${AYUDA.map(a => `<button class="ayst${rf && !ROLAY[a.k].includes(rf) ? " dim" : ""}" data-ayuda="${a.k}" aria-pressed="${a.k === sel.k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[a.k]}</svg><b>${a.t}</b></button>`).join("")}</div>
+  <div class="panel aydet"><h2>${sel.t}</h2><span class="chip">${sel.q}</span>
+  <ol class="ayol">${sel.d.map((x, i) => `<li><i>${i + 1}</i><span>${x}</span></li>`).join("")}</ol>
+  <div class="ayregla"><span>Regla clave</span>${sel.x}</div></div>`; };
 V.seg = () => {
   const mes = hoy().slice(0, 7), filas = S.clientes.filter(c => c.activo !== false).map(c => {
     const fs_ = S.movs.filter(m => m.cliente === c.id && m.tipo === "factura" && !m.anulado);
@@ -445,7 +462,8 @@ document.addEventListener("click", async e => {
     else if (d.signo) { S.f.signo = +d.signo; render(); }
     else if (d.recibo) { S.recibo = d.recibo; S.cli = S.movs.find(m => m.id === d.recibo).cliente; S.screen = "recibo"; render(); }
     else if (d.hold && e.detail === 0) await anular(S.movs.find(m => m.id === d.hold));
-    else if (d.ayuda) { S.ayuda = d.ayuda; S.screen = "ayuda"; render(); setTimeout(() => { const e = document.getElementById("ay-" + d.ayuda); e && e.scrollIntoView({ block: "start" }); }, 50); }
+    else if (d.ayuda) { S.ayuda = d.ayuda; S.screen = "ayuda"; render(); setTimeout(() => { const e = document.querySelector(".aydet"); e && e.scrollIntoView({ block: "start" }); }, 50); }
+    else if (d.ayrol) { S.ayRol = S.ayRol === d.ayrol ? null : d.ayrol; const f = AYUDA.find(a => ROLAY[a.k].includes(S.ayRol)); if (S.ayRol && f) S.ayuda = f.k; render(); }
     else if (d.sobre) { await updateDoc(doc(fs, "cc_movs", d.sobre), { sobre: "entregado", sobrePor: ME, sobreTs: serverTimestamp() }); toast("Sobre confirmado."); }
     else if (d.verif) { await updateDoc(doc(fs, "cc_movs", d.verif), { verificado: ME, verifTs: serverTimestamp() }); toast("Marcada como verificada."); }
     else if (d.okimp) { await updateDoc(doc(fs, "cc_movs", d.okimp), { imputOk: true, imputOkPor: ME }); toast("Imputación aprobada."); }
