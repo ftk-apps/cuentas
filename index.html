@@ -336,6 +336,8 @@ function fila(m, r) {
     if (m.indico === "propuesta" && !m.imputOk) chips += ' <span class="chip w">imputación a aprobar</span>';
     if (m.medio === "Efectivo") chips += m.sobre === "entregado" ? ' <span class="chip o">sobre entregado</span>' : ' <span class="chip w">sobre a Fer</span>';
     if (["Transferencia", "Mercado Pago"].includes(m.medio)) chips += m.verificado ? ' <span class="chip o">verificada</span>' : ' <span class="chip w">sin verificar</span>';
+    if (m.medio === "Cheque" && m.fechaCobro) chips += ` <span class="chip g">cobra ${dm(m.fechaCobro)}</span>`;
+    if (m.fueraPlazo) chips += ' <span class="chip w">más de 20 días</span>';
     if (m.medio === "E-cheq") chips += (m.fechaCobro ? ` <span class="chip g">cobra ${dm(m.fechaCobro)}</span>` : "") + (m.verificado ? ' <span class="chip o">aceptado en el banco</span>' : ' <span class="chip w">sin verificar</span>'); }
   const det = m.anulado ? "Anulado por " + esc(m.anulado.por) + ": " + esc(m.anulado.motivo) : (m.motivo ? esc(m.motivo) : (m.imput && m.imput.length ? "Aplica a " + m.imput.map(i => esc(etq(i.f))).join(", ") : ""));
   const puedeAnular = !m.anulado && (r === "banchi" || (r === "fer" && m.tipo === "cobro"));
@@ -362,7 +364,7 @@ V.cobro = () => { const c = S.clientes.find(x => x.id === S.cli), k = cuenta(S.c
   <div class="panel"><div class="field"><label for="c-monto">Monto que pagó</label><input id="c-monto" data-f="monto" inputmode="numeric" value="${esc(f.monto || "")}" placeholder="Ej: 500000…"></div>
   <span class="lbl">Medio</span><div class="pills">${MEDIOS.map(m => `<button data-medio="${m}" aria-pressed="${f.medio === m}">${m}</button>`).join("")}</div>
   ${f.medio === "Efectivo" ? "" : `<label class="foto" for="c-foto">${f.foto ? `<img src="${f.foto}" alt="Comprobante">` : "Sacar foto del comprobante (obligatoria)"}</label>`}<input id="c-foto" type="file" accept="image/*" capture="environment" hidden>
-  ${f.medio === "E-cheq" ? `<div class="field"><label for="c-fcobro">Fecha de cobro del e-cheq</label><input id="c-fcobro" type="date" data-f="fechaCobro" value="${esc(f.fechaCobro || "")}"></div>` : ""}
+  ${["Cheque", "E-cheq"].includes(f.medio) ? `<div class="field"><label for="c-fcobro">Fecha de cobro del ${f.medio === "E-cheq" ? "e-cheq" : "cheque"}</label><input id="c-fcobro" type="date" data-f="fechaCobro" value="${esc(f.fechaCobro || "")}"></div>${(() => { const pl = plazo20(k, ap, f); return pl && f.fechaCobro > pl.lim ? `<div class="aviso">Pasa los 20 días: ${esc(pl.et)} es del ${dm(pl.fec)}, así que el ${f.medio === "E-cheq" ? "e-cheq" : "cheque"} tendría que cobrarse hasta el ${dm(pl.lim)}.</div>` : ""; })()}` : ""}
   <div class="field"><label for="c-fecha">Fecha</label><input id="c-fecha" type="date" data-f="fecha" value="${esc(f.fecha || hoy())}"></div></div>
   <div class="panel"><span class="lbl">¿El cliente dijo qué facturas paga?</span>
   <div class="pills"><button data-indico="cliente" aria-pressed="${f.indico === "cliente"}">Sí, las marco</button><button data-indico="propuesta" aria-pressed="${f.indico === "propuesta"}">No dijo</button></div>
@@ -372,6 +374,10 @@ V.cobro = () => { const c = S.clientes.find(x => x.id === S.cli), k = cuenta(S.c
   <div class="row" style="font-weight:800;border-top:1px solid var(--line);padding-top:8px"><span>Saldo después del cobro</span><b>${$$(k.saldo - monto)}</b></div></div>
   ${f.medio === "Efectivo" ? '<div class="aviso">Efectivo: va en un sobre aparte con el Nº de recibo y se le entrega a Fer. No va al cajón de la caja.</div>' : ""}
   <button class="pri" data-do="guardarCobro">Generar recibo</button>`; };
+function plazo20(k, ap, f) { const ids = ap.lista.length ? ap.lista.map(a => a.f) : k.imp.map(x => x.id);
+  const xs = k.imp.filter(x => ids.includes(x.id)).sort((a, b) => a.fecha < b.fecha ? -1 : 1); if (!xs.length) return null;
+  const x = xs[0], d = new Date(x.fecha + "T12:00:00"); d.setDate(d.getDate() + 20);
+  return { fec: x.fecha, lim: d.toISOString().slice(0, 10), et: x.tipo === "inicial" ? "el saldo inicial" : "la factura " + x.nro }; }
 function aplicar(k, monto, f) {
   const orden = f.indico === "cliente" ? k.imp.filter(x => (f.sel || []).includes(x.id)) : k.imp;
   let resto = monto; const lista = [];
@@ -500,13 +506,13 @@ const DO = {
   async guardarCobro() { const f = S.f, monto = num(f.monto);
     if (!monto) return toast("Escribí el monto."); if (!f.medio) return toast("Elegí el medio.");
     if (["Transferencia", "Mercado Pago", "Cheque", "E-cheq"].includes(f.medio) && !f.foto) return toast("Sacá la foto o captura del comprobante: es obligatoria para transferencias, Mercado Pago, cheques y e-cheqs.");
-    if (f.medio === "E-cheq" && !f.fechaCobro) return toast("Poné la fecha de cobro del e-cheq.");
+    if (["Cheque", "E-cheq"].includes(f.medio) && !f.fechaCobro) return toast("Poné la fecha de cobro del " + (f.medio === "E-cheq" ? "e-cheq." : "cheque."));
     if (!f.indico) return toast("Decí si el cliente indicó qué paga.");
     if (f.indico === "cliente" && !(f.sel || []).length && cuenta(S.cli).imp.length) return toast("Marcá las facturas que paga.");
     const ap = aplicar(cuenta(S.cli), monto, f), btn = document.querySelector('[data-do="guardarCobro"]'); btn.disabled = true; btn.classList.add("busy");
     try { const recibo = await nuevoRecibo();
       const ref = await addDoc(collection(fs, "cc_movs"), { ...base(), tipo: "cobro", cliente: S.cli, monto, medio: f.medio, fecha: f.fecha || hoy(), recibo,
-        imput: ap.lista.map(a => ({ f: a.f, m: a.m })), indico: f.indico, imputOk: f.indico === "cliente", foto: !!f.foto, ...(f.medio === "Efectivo" ? { sobre: "pendiente" } : {}), ...(f.medio === "E-cheq" ? { fechaCobro: f.fechaCobro } : {}) });
+        imput: ap.lista.map(a => ({ f: a.f, m: a.m })), indico: f.indico, imputOk: f.indico === "cliente", foto: !!f.foto, ...(f.medio === "Efectivo" ? { sobre: "pendiente" } : {}), ...(["Cheque", "E-cheq"].includes(f.medio) ? (() => { const pl = plazo20(cuenta(S.cli), ap, f); return { fechaCobro: f.fechaCobro, ...(pl && f.fechaCobro > pl.lim ? { fueraPlazo: true } : {}) }; })() : {}) });
       if (f.foto) await setDoc(doc(fs, "cc_fotos", ref.id), { img: f.foto, cliente: S.cli, ts: serverTimestamp() });
       S.recibo = ref.id; go("recibo");
     } catch (e) { btn.disabled = false; btn.classList.remove("busy"); toast("No se pudo guardar. ¿Hay internet?"); } },
@@ -564,6 +570,7 @@ document.addEventListener("input", e => {
   const t = e.target;
   if (t.dataset.f) { S.f[t.dataset.f] = t.value;
     if (S.screen === "venta" && t.dataset.f === "monto") $("v-nuevo").textContent = $$(cuenta(S.cli).saldo + (S.f.ini ? 0 : num(t.value)));
+    if (S.screen === "cobro" && t.dataset.f === "fechaCobro" && t.value.length === 10) { clearTimeout(S.tm); S.tm = setTimeout(render, 400); }
     if (S.screen === "cobro" && t.dataset.f === "monto") { clearTimeout(S.tm); S.tm = setTimeout(() => { render(); const i = $("c-monto"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 600); } }
 });
 document.addEventListener("change", async e => {
