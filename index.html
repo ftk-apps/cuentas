@@ -234,7 +234,8 @@ function pendientes() {
   const imput = S.movs.filter(m => m.tipo === "cobro" && !m.anulado && m.indico === "propuesta" && !m.imputOk);
   const sobres = S.movs.filter(m => m.tipo === "cobro" && !m.anulado && m.medio === "Efectivo" && m.sobre !== "entregado");
   const transf = S.movs.filter(m => m.tipo === "cobro" && !m.anulado && ["Transferencia", "Mercado Pago"].includes(m.medio) && !m.verificado);
-  return { imput, sobres, transf };
+  const echeq = S.movs.filter(m => m.tipo === "cobro" && !m.anulado && m.medio === "E-cheq" && !m.verificado);
+  return { imput, sobres, transf, echeq };
 }
 
 /* ===== Escrituras (siempre agregan; nunca borran) ===== */
@@ -255,7 +256,7 @@ async function anular(m) {
 
 /* ===== Pantallas ===== */
 function render() {
-  const r = rol(), p = pendientes(), nPend = p.imput.length + p.sobres.length + p.transf.length;
+  const r = rol(), p = pendientes(), nPend = p.imput.length + p.sobres.length + p.transf.length + p.echeq.length;
   $("who").textContent = (ME || "?") + " · " + ROLN[r];
   const ult = S.movs.reduce((a, m) => { const t = m.ts && m.ts.toDate ? m.ts.toDate() : null; return t && (!a || t > a) ? t : a; }, null);
   $("act").textContent = "Actualizado al: " + (ult ? ult.toLocaleDateString("es-AR") + " " + ult.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }) : "—") + " · en vivo";
@@ -282,7 +283,7 @@ V.saldos = () => {
   const pasados = lista.filter(x => x.c.limite && x.k.saldo > x.c.limite);
   const tramos = [0, 0, 0];
   for (const { k } of lista) for (const f of k.imp) { const d = dias(f.fecha); tramos[d <= 15 ? 0 : d <= 30 ? 1 : 2] += f.pend; }
-  const tt = tramos[0] + tramos[1] + tramos[2] || 1, p = pendientes(), nPend = p.imput.length + p.sobres.length + p.transf.length;
+  const tt = tramos[0] + tramos[1] + tramos[2] || 1, p = pendientes(), nPend = p.imput.length + p.sobres.length + p.transf.length + p.echeq.length;
   const col = x => x.c.limite && x.k.saldo > x.c.limite ? "var(--bad)" : x.k.imp.length && dias(x.k.vieja) > 30 ? "var(--warn)" : x.k.saldo > 0 ? "var(--pri)" : "var(--ok)";
   const top = conSaldo.slice(0, 8), mx = Math.max(...top.map(x => Math.max(x.k.saldo, x.c.limite || 0)), 1);
   const card = (x, i) => { const { c, k } = x, pct = c.limite ? Math.min(k.saldo / c.limite * 100, 100) : 0;
@@ -292,7 +293,7 @@ V.saldos = () => {
     <div class="kpi"><span class="t">💰 Total a cobrar</span><span class="v">${corto(total)}</span><span class="d">${conSaldo.length} clientes con saldo</span></div>
     <div class="kpi" style="--c:var(--bad)"><span class="t">🚦 Pasaron el límite</span><span class="v">${pasados.length}</span><span class="d">${pasados.length ? esc(pasados.map(x => x.c.nombre.replace(/\s*\(.*\)/, "")).join(", ")) : "Ninguno"}</span></div>
     <div class="kpi" style="--c:var(--warn)"><span class="t">⏳ Deuda de más de 30 días</span><span class="v">${corto(tramos[2])}</span><span class="d">${Math.round(tramos[2] / tt * 100)}% de lo que se debe</span></div>
-    <div class="kpi" style="--c:var(--ok)"><span class="t">📋 Pendientes de revisar</span><span class="v">${nPend}</span><span class="d">sobres, transferencias e imputaciones</span></div>
+    <div class="kpi" style="--c:var(--ok)"><span class="t">📋 Pendientes de revisar</span><span class="v">${nPend}</span><span class="d">sobres, transferencias, e-cheqs e imputaciones</span></div>
   </div>
   <div class="dash2">
     <div class="panel rank"><h2>Quién debe más</h2><div class="note">La raya negra es el límite de cada cliente.</div>
@@ -334,7 +335,8 @@ function fila(m, r) {
   if (m.tipo === "cobro") { chips += ` <span class="chip g">${esc(m.medio)}</span>`;
     if (m.indico === "propuesta" && !m.imputOk) chips += ' <span class="chip w">imputación a aprobar</span>';
     if (m.medio === "Efectivo") chips += m.sobre === "entregado" ? ' <span class="chip o">sobre entregado</span>' : ' <span class="chip w">sobre a Fer</span>';
-    if (["Transferencia", "Mercado Pago"].includes(m.medio)) chips += m.verificado ? ' <span class="chip o">verificada</span>' : ' <span class="chip w">sin verificar</span>'; }
+    if (["Transferencia", "Mercado Pago"].includes(m.medio)) chips += m.verificado ? ' <span class="chip o">verificada</span>' : ' <span class="chip w">sin verificar</span>';
+    if (m.medio === "E-cheq") chips += (m.fechaCobro ? ` <span class="chip g">cobra ${dm(m.fechaCobro)}</span>` : "") + (m.verificado ? ' <span class="chip o">aceptado en el banco</span>' : ' <span class="chip w">sin verificar</span>'); }
   const det = m.anulado ? "Anulado por " + esc(m.anulado.por) + ": " + esc(m.anulado.motivo) : (m.motivo ? esc(m.motivo) : (m.imput && m.imput.length ? "Aplica a " + m.imput.map(i => esc(etq(i.f))).join(", ") : ""));
   const puedeAnular = !m.anulado && (r === "banchi" || (r === "fer" && m.tipo === "cobro"));
   return `<div class="item ${m.anulado ? "anul" : ""}"><span><span class="n">${esc(t)}</span>${chips}<br><span class="s">${dm(m.fecha)} · cargó ${esc(m.usuario)}${det ? " · " + det : ""}</span>
@@ -353,13 +355,14 @@ V.venta = () => { const c = S.clientes.find(x => x.id === S.cli), k = cuenta(S.c
   <div class="note">Solo 3 datos, sin productos. Cuentas corrientes la controla después contra el sistema.</div></div>
   <button class="pri" data-do="guardarVenta">Guardar venta</button>`; };
 
-const MEDIOS = ["Efectivo", "Transferencia", "Mercado Pago", "Cheque"];
+const MEDIOS = ["Efectivo", "Transferencia", "Mercado Pago", "Cheque", "E-cheq"];
 V.cobro = () => { const c = S.clientes.find(x => x.id === S.cli), k = cuenta(S.cli), f = S.f;
   const monto = num(f.monto), ap = aplicar(k, monto, f);
   return `<button class="back" data-go="cliente">‹ ${esc(c.nombre)}</button><h2>Registrar cobro</h2><button class="como" data-ayuda="cobro">¿Cómo se hace?</button>
   <div class="panel"><div class="field"><label for="c-monto">Monto que pagó</label><input id="c-monto" data-f="monto" inputmode="numeric" value="${esc(f.monto || "")}" placeholder="Ej: 500000…"></div>
   <span class="lbl">Medio</span><div class="pills">${MEDIOS.map(m => `<button data-medio="${m}" aria-pressed="${f.medio === m}">${m}</button>`).join("")}</div>
   ${f.medio === "Efectivo" ? "" : `<label class="foto" for="c-foto">${f.foto ? `<img src="${f.foto}" alt="Comprobante">` : "Sacar foto del comprobante (obligatoria)"}</label>`}<input id="c-foto" type="file" accept="image/*" capture="environment" hidden>
+  ${f.medio === "E-cheq" ? `<div class="field"><label for="c-fcobro">Fecha de cobro del e-cheq</label><input id="c-fcobro" type="date" data-f="fechaCobro" value="${esc(f.fechaCobro || "")}"></div>` : ""}
   <div class="field"><label for="c-fecha">Fecha</label><input id="c-fecha" type="date" data-f="fecha" value="${esc(f.fecha || hoy())}"></div></div>
   <div class="panel"><span class="lbl">¿El cliente dijo qué facturas paga?</span>
   <div class="pills"><button data-indico="cliente" aria-pressed="${f.indico === "cliente"}">Sí, las marco</button><button data-indico="propuesta" aria-pressed="${f.indico === "propuesta"}">No dijo</button></div>
@@ -418,8 +421,8 @@ function txtEstado(c, k) {
 const AYUDA = [
  { k: "venta", t: "Cargar una venta en cuenta corriente", q: "Cajero, en el momento", d: ["Facturá en el sistema con medio de pago “Cuenta corriente”. Solo ese medio suma deuda.", "En Saldos tocá el cliente y después “+ Cargar venta en cta. cte.”.", "Poné el número de factura, el monto y la fecha. Tocá “Guardar venta”."], x: "El estado de cuenta no viaja en el papel de la entrega: se le manda al responsable por WhatsApp." },
  { k: "estado", t: "Mandar el estado de cuenta", q: "Cualquiera del equipo", d: ["Tocá el cliente y después “Estado de cuenta”.", "Revisá que estén las facturas impagas y el saldo.", "Tocá “Mandar por WhatsApp” o “Imprimir / PDF”."], x: "Va siempre al responsable del cliente." },
- { k: "cobro", t: "Registrar un cobro", q: "El que cobra", d: ["Tocá el cliente y después “Registrar cobro”.", "Poné el monto y elegí el medio.", "Transferencia, Mercado Pago o cheque: sacá la foto del comprobante (el cheque de los dos lados).", "Si el cliente dice qué facturas paga, marcalas. Si no dice, tocá “No dijo”.", "Tocá “Generar recibo” y mandáselo por WhatsApp."], x: "Si el pago no alcanza, la última factura queda parcial. Si sobra, queda a cuenta." },
- { k: "plata", t: "Qué hacer con la plata", q: "El que cobra y tesorería", d: ["Efectivo: en un sobre aparte con el número de recibo, a tesorería. Nunca al cajón de la caja.", "Tesorería, en Pendientes, toca “Recibí el sobre”.", "Transferencias y Mercado Pago: tesorería las busca en el banco o MP y toca “Está en el banco / MP”."], x: "Si una transferencia no aparece en 48 horas, se avisa." },
+ { k: "cobro", t: "Registrar un cobro", q: "El que cobra", d: ["Tocá el cliente y después “Registrar cobro”.", "Poné el monto y elegí el medio.", "Transferencia, Mercado Pago o cheque: sacá la foto del comprobante (el cheque de los dos lados).", "E-cheq: subí la captura del e-cheq y poné la fecha de cobro.", "Si el cliente dice qué facturas paga, marcalas. Si no dice, tocá “No dijo”.", "Tocá “Generar recibo” y mandáselo por WhatsApp."], x: "Si el pago no alcanza, la última factura queda parcial. Si sobra, queda a cuenta." },
+ { k: "plata", t: "Qué hacer con la plata", q: "El que cobra y tesorería", d: ["Efectivo: en un sobre aparte con el número de recibo, a tesorería. Nunca al cajón de la caja.", "Tesorería, en Pendientes, toca “Recibí el sobre”.", "Transferencias y Mercado Pago: tesorería las busca en el banco o MP y toca “Está en el banco / MP”.", "E-cheq: tesorería lo acepta en el banco y toca “Aceptado en el banco”."], x: "Si una transferencia no aparece en 48 horas, se avisa." },
  { k: "error", t: "Me equivoqué", q: "Tesorería o administrador", d: ["Nada se borra.", "Un cobro mal cargado: tesorería o el administrador lo anulan manteniendo apretado “Anular” y escriben el motivo. Queda tachado.", "Una factura con error: el administrador hace una nota de crédito en el sistema y en la app."], x: "Avisale al administrador cualquier error, aunque sea chico." },
  { k: "limite", t: "Cliente que pasó su límite", q: "Todos", d: ["El límite es lo que el cliente compra en 15 días. La app lo marca en rojo: “pasó el límite”.", "La próxima entrega va a contraboleta: paga lo anterior cuando recibe lo nuevo.", "Ante la duda, consultá al administrador antes de entregar."], x: "No se le corta la venta: se le pide que pague lo anterior." },
  { k: "admin", t: "Clientes, saldos y perfiles", q: "Administrador", d: ["Admin → “+ Cliente”: nombre fijo, nombre del sistema, WhatsApp y límite.", "En el cliente: “Cargar saldo inicial”, una sola vez, cruzado con el sistema.", "Para detallar el saldo inicial: “+ Cargar venta” con la fecha vieja y marcá “Es una factura vieja que ya está dentro del saldo inicial”. No suma deuda: se descuenta del saldo inicial.", "En Pendientes: dar el OK a las imputaciones que el cliente no indicó.", "En Admin elegís el perfil de cada usuario."], x: "Cada cliente se llama siempre igual, en la app y en el sistema." }
@@ -453,6 +456,7 @@ V.pend = () => { const p = pendientes(), r = rol();
   return `<h2>Pendientes</h2>
   ${bloque("Sobres de efectivo a confirmar", p.sobres, m => `<br><button class="mini" data-sobre="${m.id}" style="margin-top:6px">Recibí el sobre</button>`)}
   ${bloque("Transferencias y MP sin verificar", p.transf, m => `<br><button class="mini" data-verif="${m.id}" style="margin-top:6px">Está en el banco / MP</button>`)}
+  ${bloque("E-cheqs sin verificar", p.echeq, m => `<br><span class="s">Cobra el ${m.fechaCobro ? dm(m.fechaCobro) : "?"}</span><br><button class="mini" data-verif="${m.id}" style="margin-top:6px">Aceptado en el banco</button>`)}
   ${r === "banchi" ? bloque("Imputaciones para dar el OK", p.imput, m => `<br><span class="s">Propuesta: ${(m.imput || []).map(i => esc(etq(i.f)) + " " + $$(i.m)).join(", ") || "a cuenta"}</span><br><button class="mini" data-okimp="${m.id}" style="margin-top:6px">OK</button> <button class="mini" data-recibo="${m.id}" style="margin-top:6px">Ver</button>`) : ""}
   <div class="note">Si en 48 h una transferencia no aparece, Cuentas corrientes avisa.</div>`; };
 
@@ -495,13 +499,14 @@ const DO = {
     toast("Venta guardada. Saldo actualizado."); go("cliente"); },
   async guardarCobro() { const f = S.f, monto = num(f.monto);
     if (!monto) return toast("Escribí el monto."); if (!f.medio) return toast("Elegí el medio.");
-    if (["Transferencia", "Mercado Pago", "Cheque"].includes(f.medio) && !f.foto) return toast("Sacá la foto del comprobante: es obligatoria para transferencias, Mercado Pago y cheques.");
+    if (["Transferencia", "Mercado Pago", "Cheque", "E-cheq"].includes(f.medio) && !f.foto) return toast("Sacá la foto o captura del comprobante: es obligatoria para transferencias, Mercado Pago, cheques y e-cheqs.");
+    if (f.medio === "E-cheq" && !f.fechaCobro) return toast("Poné la fecha de cobro del e-cheq.");
     if (!f.indico) return toast("Decí si el cliente indicó qué paga.");
     if (f.indico === "cliente" && !(f.sel || []).length && cuenta(S.cli).imp.length) return toast("Marcá las facturas que paga.");
     const ap = aplicar(cuenta(S.cli), monto, f), btn = document.querySelector('[data-do="guardarCobro"]'); btn.disabled = true; btn.classList.add("busy");
     try { const recibo = await nuevoRecibo();
       const ref = await addDoc(collection(fs, "cc_movs"), { ...base(), tipo: "cobro", cliente: S.cli, monto, medio: f.medio, fecha: f.fecha || hoy(), recibo,
-        imput: ap.lista.map(a => ({ f: a.f, m: a.m })), indico: f.indico, imputOk: f.indico === "cliente", foto: !!f.foto, ...(f.medio === "Efectivo" ? { sobre: "pendiente" } : {}) });
+        imput: ap.lista.map(a => ({ f: a.f, m: a.m })), indico: f.indico, imputOk: f.indico === "cliente", foto: !!f.foto, ...(f.medio === "Efectivo" ? { sobre: "pendiente" } : {}), ...(f.medio === "E-cheq" ? { fechaCobro: f.fechaCobro } : {}) });
       if (f.foto) await setDoc(doc(fs, "cc_fotos", ref.id), { img: f.foto, cliente: S.cli, ts: serverTimestamp() });
       S.recibo = ref.id; go("recibo");
     } catch (e) { btn.disabled = false; btn.classList.remove("busy"); toast("No se pudo guardar. ¿Hay internet?"); } },
